@@ -18,12 +18,13 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _tab = 0;
+  final _peopleKey = GlobalKey<_PeopleTabState>();
 
   @override
   Widget build(BuildContext context) {
     final pages = [
       const _MapTab(),
-      const _PeopleTab(),
+      _PeopleTab(key: _peopleKey),
       const _MessagesTab(),
       const _ProfileTab(),
     ];
@@ -31,7 +32,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: IndexedStack(index: _tab, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (value) => setState(() => _tab = value),
+        onDestinationSelected: (value) {
+          setState(() => _tab = value);
+          if (value == 1) _peopleKey.currentState?.refresh();
+        },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Map'),
           NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'People'),
@@ -257,7 +261,7 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
     );
   }
 
-  void _refresh() => setState(() => _data = _load());
+  void refresh() => setState(() => _data = _load());
 
   Future<void> _send() async {
     if (_sending) return;
@@ -304,12 +308,12 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
         future: _data,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return _LoadError(message: _friendlyError(snapshot.error!), onRetry: _refresh);
+            return _LoadError(message: _friendlyError(snapshot.error!), onRetry: refresh);
           }
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           final data = snapshot.data!;
           return RefreshIndicator(
-            onRefresh: () async => _refresh(),
+            onRefresh: () async => refresh(),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               children: [
