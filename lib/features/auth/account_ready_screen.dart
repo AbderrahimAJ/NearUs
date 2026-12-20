@@ -11,7 +11,6 @@ class AccountReadyScreen extends StatelessWidget {
     final extra = GoRouterState.of(context).extra;
     final data = extra is Map ? extra : const {};
     final name = data['name'] as String? ?? 'friend';
-    final id = data['id'] as String? ?? '';
 
     return Scaffold(
       body: SafeArea(
@@ -23,30 +22,18 @@ class AccountReadyScreen extends StatelessWidget {
               children: [
                 const NearUsLogo(markWidth: 112),
                 const SizedBox(height: 28),
-                Text(
-                  'You’re in, $name!',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
+                Text('You’re in, $name!', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
                 const SizedBox(height: 12),
                 Text(
-                  'Your anonymous NearUs account is ready. Next, we’ll add '
-                  'private invitations so you can connect with someone.',
+                  'Your NearUs account is ready. Find your people, send a private invitation, and choose when to share your location.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge,
                 ),
-                if (id.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  SelectableText(
-                    'Testing account ID\n$id',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
                 const SizedBox(height: 28),
-                FilledButton(
-                  onPressed: () => context.go('/welcome'),
-                  child: const Text('Back to welcome'),
+                FilledButton.icon(
+                  onPressed: () => context.go('/home'),
+                  icon: const Icon(Icons.map_outlined),
+                  label: const Text('Open NearUs'),
                 ),
               ],
             ),
