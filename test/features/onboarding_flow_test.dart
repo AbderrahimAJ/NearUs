@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nearus/app.dart';
+import 'package:nearus/features/onboarding/onboarding_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<SharedPreferences> pumpApp(
+  WidgetTester tester, {
+  Map<String, Object> prefs = const {},
+}) async {
+  SharedPreferences.setMockInitialValues(prefs);
+  final sp = await SharedPreferences.getInstance();
+
+  // A typical phone: 360 x 800 logical pixels.
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(sp)],
+      child: const NearUsApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return sp;
+}
+
+void main() {
+  testWidgets('first launch shows onboarding, not the welcome screen', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    expect(find.text('Closer, whatever the distance'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+    expect(find.text('Create account'), findsNothing);
+  });
+
+  testWidgets('walking through onboarding reaches welcome and persists', (
+    tester,
+  ) async {
+    final prefs = await pumpApp(tester);
+
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Private by design'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget); // present but hidden
+
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('A little closer, wherever you are.'), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
+    expect(prefs.getBool(OnboardingNotifier.storageKey), isTrue);
+  });
+
+  testWidgets('skip completes onboarding immediately', (tester) async {
+    final prefs = await pumpApp(tester);
+
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create account'), findsOneWidget);
+    expect(prefs.getBool(OnboardingNotifier.storageKey), isTrue);
+  });
+
+  testWidgets('returning users go straight to welcome', (tester) async {
+    await pumpApp(tester, prefs: {OnboardingNotifier.storageKey: true});
+
+    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Closer, whatever the distance'), findsNothing);
+  });
+
+  testWidgets('create account is honestly marked as pending', (tester) async {
+    await pumpApp(tester, prefs: {OnboardingNotifier.storageKey: true});
+
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pending'), findsOneWidget);
+    expect(find.text('Accounts are not available yet'), findsOneWidget);
+    expect(find.text('Backend not configured in this build.'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('privacy sheet opens from the welcome screen', (tester) async {
+    await pumpApp(tester, prefs: {OnboardingNotifier.storageKey: true});
+
+    await tester.tap(find.text('How NearUs protects your privacy'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your location, your rules'), findsOneWidget);
+    expect(find.text('No location history'), findsOneWidget);
+
+    // The sheet scrolls on small screens, so bring the button into view.
+    await tester.ensureVisible(find.text('Got it'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your location, your rules'), findsNothing);
+  });
+}

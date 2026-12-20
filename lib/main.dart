@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
-  runApp(const NearUsBootstrapApp());
-}
+import 'app.dart';
+import 'features/onboarding/onboarding_controller.dart';
 
-/// Minimal placeholder so the scaffold compiles. Replaced by the real app
-/// shell in the branding and onboarding pull request.
-class NearUsBootstrapApp extends StatelessWidget {
-  const NearUsBootstrapApp({super.key});
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
 
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: 'NearUs',
-      home: Scaffold(body: Center(child: Text('NearUs'))),
-    );
-  }
+  runApp(
+    ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: const NearUsApp(),
+    ),
+  );
 }

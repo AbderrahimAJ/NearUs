@@ -19,6 +19,10 @@ jobs:
         with:
           channel: stable
           cache: true
+      # pub get first: the formatter takes its style from the package's language
+      # version, which is only known after dependencies are resolved.
+      - name: Install dependencies
+        run: flutter pub get
       - name: Format
         run: dart format lib test
       - name: Commit changes, if any
