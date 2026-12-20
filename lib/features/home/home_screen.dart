@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -332,9 +333,13 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
                             Expanded(child: SelectableText(data.inviteCode, style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 4, color: Brand.tealDeep))),
                             IconButton.filledTonal(
                               tooltip: 'Copy invite code',
-                              onPressed: () {
-                                // Clipboard is intentionally handled by the platform share sheet in a later polish pass.
-                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Long-press the code to select and copy it.')));
+                              onPressed: () async {
+                                await Clipboard.setData(ClipboardData(text: data.inviteCode));
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Invite code copied. Share it only with people you trust.')),
+                                  );
+                                }
                               },
                               icon: const Icon(Icons.copy),
                             ),
