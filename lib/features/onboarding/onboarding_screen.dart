@@ -84,7 +84,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return;
     }
     final target = _index + 1;
-    if (MediaQuery.of(context).disableAnimations) {
+    if (MediaQuery.of(context).disableAnimations || !TickerMode.of(context)) {
       _controller.jumpToPage(target);
     } else {
       await _controller.animateToPage(

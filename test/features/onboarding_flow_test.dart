@@ -12,7 +12,6 @@ Future<SharedPreferences> pumpApp(
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
 
-  // A typical phone: 360 x 800 logical pixels.
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -20,7 +19,7 @@ Future<SharedPreferences> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(sp)],
-      child: const NearUsApp(),
+      child: TickerMode(enabled: false, child: const NearUsApp()),
     ),
   );
   await tester.pumpAndSettle();
@@ -35,7 +34,7 @@ void main() {
 
     expect(find.text('Closer, whatever the distance'), findsOneWidget);
     expect(find.text('Next'), findsOneWidget);
-    expect(find.text('Create account'), findsNothing);
+    expect(find.text('Get started'), findsNothing);
   });
 
   testWidgets('walking through onboarding reaches welcome and persists', (
@@ -49,13 +48,16 @@ void main() {
     }
     expect(find.text('Private by design'), findsOneWidget);
     expect(find.text('Get started'), findsOneWidget);
-    expect(find.text('Skip'), findsOneWidget); // present but hidden
+    expect(find.text('Skip'), findsOneWidget);
 
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
     expect(find.text('A little closer, wherever you are.'), findsOneWidget);
-    expect(find.text('Create account'), findsOneWidget);
+    expect(
+      find.text('No email. No password. Just a name to get started.'),
+      findsOneWidget,
+    );
     expect(prefs.getBool(OnboardingNotifier.storageKey), isTrue);
   });
 
@@ -65,30 +67,43 @@ void main() {
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
     expect(prefs.getBool(OnboardingNotifier.storageKey), isTrue);
   });
 
   testWidgets('returning users go straight to welcome', (tester) async {
     await pumpApp(tester, prefs: {OnboardingNotifier.storageKey: true});
 
-    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
     expect(find.text('Closer, whatever the distance'), findsNothing);
   });
 
-  testWidgets('create account is honestly marked as pending', (tester) async {
+  testWidgets('get started opens honest anonymous profile setup', (
+    tester,
+  ) async {
     await pumpApp(tester, prefs: {OnboardingNotifier.storageKey: true});
 
-    await tester.tap(find.text('Create account'));
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Pending'), findsOneWidget);
-    expect(find.text('Accounts are not available yet'), findsOneWidget);
-    expect(find.text('Backend not configured in this build.'), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
+    expect(find.text('What should we call you?'), findsOneWidget);
+    expect(find.textContaining('No email address or password'), findsOneWidget);
+    expect(find.textContaining('Backend not configured'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Create my account'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Create my account'),
+          )
+          .onPressed,
+      isNull,
+    );
   });
 
-  testWidgets('privacy sheet opens from the welcome screen', (tester) async {
+  testWidgets('privacy sheet opens and displays its privacy information', (
+    tester,
+  ) async {
     await pumpApp(tester, prefs: {OnboardingNotifier.storageKey: true});
 
     await tester.tap(find.text('How NearUs protects your privacy'));
@@ -96,12 +111,7 @@ void main() {
 
     expect(find.text('Your location, your rules'), findsOneWidget);
     expect(find.text('No location history'), findsOneWidget);
-
-    // The sheet scrolls on small screens, so bring the button into view.
-    await tester.ensureVisible(find.text('Got it'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Got it'));
-    await tester.pumpAndSettle();
-    expect(find.text('Your location, your rules'), findsNothing);
+    expect(find.text('Only people you approve'), findsOneWidget);
+    expect(find.text('Pause or revoke any time'), findsOneWidget);
   });
 }

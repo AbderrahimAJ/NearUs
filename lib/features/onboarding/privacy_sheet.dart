@@ -5,6 +5,9 @@ Future<void> showPrivacySheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    constraints: BoxConstraints(
+      maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+    ),
     builder: (context) => const _PrivacySheet(),
   );
 }
