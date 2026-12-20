@@ -70,7 +70,9 @@ class _MapTabState extends State<_MapTab> {
     try {
       final enabled = await Geolocator.isLocationServiceEnabled();
       if (!enabled) {
-        setState(() => _message = 'Turn on your phone location services, then try again.');
+        if (mounted) {
+          setState(() => _message = 'Turn on your phone location services, then try again.');
+        }
         return;
       }
       var permission = await Geolocator.checkPermission();
@@ -79,16 +81,20 @@ class _MapTabState extends State<_MapTab> {
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        setState(() => _message = 'Location permission is off. You can enable it in Android settings.');
+        if (mounted) {
+          setState(() => _message = 'Location permission is off. You can enable it in Android settings.');
+        }
         return;
       }
       final current = await Geolocator.getCurrentPosition();
       final point = LatLng(current.latitude, current.longitude);
       if (!mounted) return;
       setState(() => _position = point);
-      if (_mapReady) _mapController.move(point, 15);
+      if (_mapReady) _mapController.move(point, 16);
     } catch (_) {
-      if (mounted) setState(() => _message = 'Could not get your location. Please try again.');
+      if (mounted) {
+        setState(() => _message = 'Could not get your location. Please try again.');
+      }
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -98,98 +104,109 @@ class _MapTabState extends State<_MapTab> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SafeArea(
-      child: Column(
+      child: Stack(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-            child: Row(
+          Positioned.fill(
+            child: FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: const LatLng(34.6814, -1.9086),
+                initialZoom: 13,
+                onMapReady: () {
+                  _mapReady = true;
+                  if (_position != null) _mapController.move(_position!, 16);
+                },
+              ),
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(color: Brand.teal.withValues(alpha: .14), borderRadius: BorderRadius.circular(14)),
-                  child: const Icon(Icons.near_me_rounded, color: Brand.tealDeep),
+                TileLayer(
+                  // CARTO Voyager has a cleaner, road-focused palette inspired by
+                  // navigation apps, without relying on proprietary Waze map tiles.
+                  urlTemplate:
+                      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+                  subdomains: const ['a', 'b', 'c', 'd'],
+                  userAgentPackageName: 'com.abderrahim.nearus',
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('NearUs', style: theme.textTheme.titleLarge),
-                      Text('A little closer, wherever you are.', style: theme.textTheme.bodySmall),
+                if (_position != null)
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: _position!,
+                        width: 24,
+                        height: 24,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2878F0),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x44000000),
+                                blurRadius: 7,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'Find my location',
-                  onPressed: _locating ? null : _locate,
-                  icon: _locating
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.my_location),
+                RichAttributionWidget(
+                  attributions: [
+                    TextSourceAttribution('© OpenStreetMap contributors'),
+                    TextSourceAttribution('© CARTO'),
+                  ],
                 ),
               ],
             ),
           ),
-          Expanded(
-            child: Stack(
+          Positioned(
+            top: 12,
+            left: 14,
+            right: 14,
+            child: Row(
               children: [
-                FlutterMap(
-                  mapController: _mapController,
-                  options: MapOptions(
-                    initialCenter: const LatLng(34.6814, -1.9086),
-                    initialZoom: 12,
-                    onMapReady: () {
-                      _mapReady = true;
-                      if (_position != null) _mapController.move(_position!, 15);
-                    },
-                  ),
-                  children: [
-                    TileLayer(
-                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.abderrahim.nearus',
-                    ),
-                    if (_position != null)
-                      MarkerLayer(markers: [
-                        Marker(
-                          point: _position!,
-                          width: 48,
-                          height: 48,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Brand.teal,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 4),
-                              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 12)],
-                            ),
-                            child: const Icon(Icons.person_pin_circle, color: Colors.white),
-                          ),
-                        ),
-                      ]),
-                  ],
-                ),
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 18,
-                  child: Card(
-                    elevation: 4,
+                Expanded(
+                  child: Material(
+                    color: theme.colorScheme.surface,
+                    elevation: 5,
+                    shadowColor: Colors.black26,
+                    borderRadius: BorderRadius.circular(18),
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 12,
+                      ),
                       child: Row(
                         children: [
-                          const Icon(Icons.lock_outline, color: Brand.tealDeep),
-                          const SizedBox(width: 12),
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: Brand.teal.withValues(alpha: .13),
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: const Icon(
+                              Icons.near_me_rounded,
+                              color: Brand.tealDeep,
+                            ),
+                          ),
+                          const SizedBox(width: 11),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text('Your location is private', style: theme.textTheme.titleSmall),
                                 Text(
-                                  _position == null
-                                      ? 'Tap the location button to center the map on you.'
-                                      : 'Your position is shown only on this device. Sharing is off.',
+                                  'NearUs',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  'A little closer, wherever you are.',
                                   style: theme.textTheme.bodySmall,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),
@@ -199,23 +216,127 @@ class _MapTabState extends State<_MapTab> {
                     ),
                   ),
                 ),
-                if (_message != null)
-                  Positioned(
-                    top: 12,
-                    left: 16,
-                    right: 16,
-                    child: Material(
-                      color: theme.colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(12),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Text(_message!, style: TextStyle(color: theme.colorScheme.onErrorContainer)),
-                      ),
+                const SizedBox(width: 9),
+                Material(
+                  color: theme.colorScheme.surface,
+                  elevation: 5,
+                  shape: const CircleBorder(),
+                  child: const Padding(
+                    padding: EdgeInsets.all(13),
+                    child: Icon(
+                      Icons.lock_rounded,
+                      color: Brand.tealDeep,
+                      size: 20,
                     ),
                   ),
+                ),
               ],
             ),
           ),
+          Positioned(
+            right: 16,
+            bottom: 112,
+            child: Material(
+              color: theme.colorScheme.surface,
+              elevation: 5,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: _locating ? null : _locate,
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: Center(
+                    child: _locating
+                        ? const SizedBox(
+                            width: 21,
+                            height: 21,
+                            child: CircularProgressIndicator(strokeWidth: 2.4),
+                          )
+                        : const Icon(
+                            Icons.my_location_rounded,
+                            color: Color(0xFF2878F0),
+                            size: 23,
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: 12,
+            child: Material(
+              color: theme.colorScheme.surface,
+              elevation: 6,
+              shadowColor: Colors.black26,
+              borderRadius: BorderRadius.circular(18),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: Brand.teal.withValues(alpha: .13),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.shield_outlined,
+                        color: Brand.tealDeep,
+                        size: 21,
+                      ),
+                    ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _position == null
+                                ? 'Your location stays private'
+                                : 'You are on the map',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            _position == null
+                                ? 'Tap the blue button to find yourself.'
+                                : 'Only visible on this device. Sharing is off.',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (_message != null)
+            Positioned(
+              top: 82,
+              left: 14,
+              right: 14,
+              child: Material(
+                color: theme.colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(14),
+                elevation: 3,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    _message!,
+                    style: TextStyle(
+                      color: theme.colorScheme.onErrorContainer,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
