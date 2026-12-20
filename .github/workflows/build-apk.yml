@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main, feature/map-first-home]
+    branches: [main, feature/map-first-home, feature/waze-inspired-map]
   pull_request:
   workflow_dispatch:
 
@@ -100,7 +100,7 @@ jobs:
 
   publish-beta:
     name: Publish public Android beta
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/map-first-home'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/waze-inspired-map'
     needs: build
     runs-on: ubuntu-latest
     steps:
