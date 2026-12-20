@@ -295,6 +295,38 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
     }
   }
 
+  Future<void> _removeFriend(String friendId, String displayName) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove friend?'),
+        content: Text(
+          'Remove $displayName from your friends? This will disconnect you on both accounts. You can invite each other again later.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(friendRepositoryProvider).removeFriend(friendId);
+      if (mounted) {
+        setState(() => _feedback = '$displayName was removed from your friends.');
+        _refresh();
+      }
+    } catch (error) {
+      if (mounted) setState(() => _feedback = _friendlyError(error));
+    }
+  }
+
   String _friendlyError(Object error) {
     final message = error.toString();
     return message.replaceFirst(RegExp(r'^.*Exception: '), '');
@@ -404,7 +436,14 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
                       leading: const CircleAvatar(child: Icon(Icons.person)),
                       title: Text(friend['display_name'] as String? ?? 'NearUs friend'),
                       subtitle: const Text('Connected · location sharing off'),
-                      trailing: const Icon(Icons.lock_outline, size: 18),
+                      trailing: IconButton(
+                        tooltip: 'Remove friend',
+                        onPressed: () => _removeFriend(
+                          friend['friend_id'] as String,
+                          friend['display_name'] as String? ?? 'this person',
+                        ),
+                        icon: const Icon(Icons.person_remove_outlined),
+                      ),
                     ),
                   ),
               ],
