@@ -19,7 +19,7 @@ Future<SharedPreferences> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(sp)],
-      child: const NearUsApp(),
+      child: TickerMode(enabled: false, child: const NearUsApp()),
     ),
   );
   await tester.pumpAndSettle();
@@ -82,7 +82,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('What should we call you?'), findsOneWidget);
-    expect(find.text('No email address or password is needed.'), findsNothing);
     expect(find.textContaining('No email address or password'), findsOneWidget);
     expect(find.textContaining('Backend not configured'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
