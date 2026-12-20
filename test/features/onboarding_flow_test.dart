@@ -97,6 +97,9 @@ void main() {
     expect(find.text('Your location, your rules'), findsOneWidget);
     expect(find.text('No location history'), findsOneWidget);
 
+    // The sheet scrolls on small screens, so bring the button into view.
+    await tester.ensureVisible(find.text('Got it'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
     expect(find.text('Your location, your rules'), findsNothing);
