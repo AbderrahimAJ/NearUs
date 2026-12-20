@@ -110,12 +110,13 @@ void main() {
     expect(find.text('Your location, your rules'), findsOneWidget);
     expect(find.text('No location history'), findsOneWidget);
 
-    final sheetScrollable = find
-        .descendant(
-          of: find.byType(BottomSheet),
-          matching: find.byType(Scrollable),
-        )
-        .last;
+    final sheetScrollable =
+        find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byType(Scrollable),
+            )
+            .last;
     await tester.scrollUntilVisible(
       find.text('Got it'),
       300,
