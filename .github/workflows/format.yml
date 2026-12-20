@@ -1,0 +1,33 @@
+name: Format
+
+# Runs `dart format` on lib/ and test/ and commits the result to the branch it
+# is run on. Used because Dart is not installed on the development machine.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Format
+        run: dart format lib test
+      - name: Commit changes, if any
+        run: |
+          if git diff --quiet; then
+            echo "Already formatted."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "style: dart format"
+            git push
+          fi
