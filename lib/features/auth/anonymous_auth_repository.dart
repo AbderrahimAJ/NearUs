@@ -52,6 +52,7 @@ class AnonymousAuthRepository {
 
 class BackendUnavailableException implements Exception {
   const BackendUnavailableException(this.message);
+
   final String message;
 
   @override
@@ -60,6 +61,7 @@ class BackendUnavailableException implements Exception {
 
 class ProfileValidationException implements Exception {
   const ProfileValidationException(this.message);
+
   final String message;
 
   @override
