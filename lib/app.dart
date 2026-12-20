@@ -26,9 +26,8 @@ class NearUsApp extends ConsumerWidget {
             statusBarColor: Colors.transparent,
             systemNavigationBarColor: Colors.transparent,
             statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
-            systemNavigationBarIconBrightness: dark
-                ? Brightness.light
-                : Brightness.dark,
+            systemNavigationBarIconBrightness:
+                dark ? Brightness.light : Brightness.dark,
           ),
           child: child ?? const SizedBox.shrink(),
         );

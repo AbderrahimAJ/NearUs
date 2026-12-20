@@ -45,13 +45,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.signUp,
-        builder: (context, state) =>
-            const AuthPendingScreen(mode: AuthMode.signUp),
+        builder:
+            (context, state) => const AuthPendingScreen(mode: AuthMode.signUp),
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) =>
-            const AuthPendingScreen(mode: AuthMode.login),
+        builder:
+            (context, state) => const AuthPendingScreen(mode: AuthMode.login),
       ),
     ],
   );

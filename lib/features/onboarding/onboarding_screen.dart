@@ -148,9 +148,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         width: i == _index ? 22 : 6,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(3),
-                          color: i == _index
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.outline,
+                          color:
+                              i == _index
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.outline,
                         ),
                       ),
                   ],
@@ -184,9 +185,10 @@ class _PageContent extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final accent = page.coralAccent
-        ? (isDark ? Brand.coral : Brand.coralDeep)
-        : (isDark ? Brand.teal : Brand.tealDeep);
+    final accent =
+        page.coralAccent
+            ? (isDark ? Brand.coral : Brand.coralDeep)
+            : (isDark ? Brand.teal : Brand.tealDeep);
 
     return LayoutBuilder(
       builder: (context, constraints) {

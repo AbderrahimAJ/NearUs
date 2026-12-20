@@ -27,8 +27,9 @@ class NearUsMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final arcColor = Theme.of(context).colorScheme.onSurface
-        .withValues(alpha: 0.42);
+    final arcColor = Theme.of(
+      context,
+    ).colorScheme.onSurface.withValues(alpha: 0.42);
     return Semantics(
       label: 'NearUs logo',
       image: true,
@@ -73,9 +74,10 @@ class _MarkPainter extends CustomPainter {
     final c = p(_c);
 
     if (arcProgress > 0) {
-      final path = Path()
-        ..moveTo(a.dx, a.dy)
-        ..quadraticBezierTo(c.dx, c.dy, b.dx, b.dy);
+      final path =
+          Path()
+            ..moveTo(a.dx, a.dy)
+            ..quadraticBezierTo(c.dx, c.dy, b.dx, b.dy);
       final metric = path.computeMetrics().first;
       final drawn = metric.extractPath(
         0,
