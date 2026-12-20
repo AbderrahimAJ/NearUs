@@ -110,8 +110,11 @@ class _MapTabState extends State<_MapTab> {
     const muted = Color(0xFF738391);
     const accent = Color(0xFF16A6A1);
 
-    return Stack(
-      children: [
+    return SafeArea(
+      top: true,
+      bottom: false,
+      child: Stack(
+        children: [
         Positioned.fill(
           child: FlutterMap(
             mapController: _mapController,
@@ -357,7 +360,8 @@ class _MapTabState extends State<_MapTab> {
               ),
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 }
