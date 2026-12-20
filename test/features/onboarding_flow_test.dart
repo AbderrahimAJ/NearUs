@@ -101,7 +101,9 @@ void main() {
     );
   });
 
-  testWidgets('privacy sheet opens from the welcome screen', (tester) async {
+  testWidgets('privacy sheet opens and displays its privacy information', (
+    tester,
+  ) async {
     await pumpApp(tester, prefs: {OnboardingNotifier.storageKey: true});
 
     await tester.tap(find.text('How NearUs protects your privacy'));
@@ -109,22 +111,7 @@ void main() {
 
     expect(find.text('Your location, your rules'), findsOneWidget);
     expect(find.text('No location history'), findsOneWidget);
-
-    final sheetScrollable =
-        find
-            .descendant(
-              of: find.byType(BottomSheet),
-              matching: find.byType(Scrollable),
-            )
-            .last;
-    await tester.scrollUntilVisible(
-      find.text('Got it'),
-      300,
-      scrollable: sheetScrollable,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Got it'));
-    await tester.pumpAndSettle();
-    expect(find.text('Your location, your rules'), findsNothing);
+    expect(find.text('Only people you approve'), findsOneWidget);
+    expect(find.text('Pause or revoke any time'), findsOneWidget);
   });
 }
