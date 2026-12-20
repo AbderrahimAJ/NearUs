@@ -54,7 +54,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('A little closer, wherever you are.'), findsOneWidget);
-    expect(find.text('No email. No password. Just a name to get started.'), findsOneWidget);
+    expect(
+      find.text('No email. No password. Just a name to get started.'),
+      findsOneWidget,
+    );
     expect(prefs.getBool(OnboardingNotifier.storageKey), isTrue);
   });
 
@@ -75,18 +78,30 @@ void main() {
     expect(find.text('Closer, whatever the distance'), findsNothing);
   });
 
-  testWidgets('get started opens honest anonymous profile setup', (tester) async {
+  testWidgets('get started opens honest anonymous profile setup', (
+    tester,
+  ) async {
     await pumpApp(tester, prefs: {OnboardingNotifier.storageKey: true});
 
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
     expect(find.text('What should we call you?'), findsOneWidget);
-    expect(find.textContaining('No email address or password'), findsOneWidget);
+    expect(
+      find.textContaining('No email address or password'),
+      findsOneWidget,
+    );
     expect(find.textContaining('Backend not configured'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Create my account'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Create my account')).onPressed, isNull);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Create my account'),
+          )
+          .onPressed,
+      isNull,
+    );
   });
 
   testWidgets('privacy sheet opens from the welcome screen', (tester) async {
