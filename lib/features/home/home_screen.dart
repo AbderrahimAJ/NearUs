@@ -223,7 +223,7 @@ class _MapTabState extends State<_MapTab> {
 }
 
 class _PeopleTab extends ConsumerStatefulWidget {
-  const _PeopleTab();
+  const _PeopleTab({super.key});
 
   @override
   ConsumerState<_PeopleTab> createState() => _PeopleTabState();
@@ -278,7 +278,7 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
       final message = await ref.read(friendRepositoryProvider).sendRequest(code);
       _codeController.clear();
       if (mounted) setState(() => _feedback = message);
-      _refresh();
+      refresh();
     } catch (error) {
       if (mounted) setState(() => _feedback = _friendlyError(error));
     } finally {
@@ -289,7 +289,7 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
   Future<void> _respond(String id, bool accept) async {
     try {
       await ref.read(friendRepositoryProvider).respond(id, accept: accept);
-      _refresh();
+      refresh();
     } catch (error) {
       if (mounted) setState(() => _feedback = _friendlyError(error));
     }
@@ -320,7 +320,7 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
       await ref.read(friendRepositoryProvider).removeFriend(friendId);
       if (mounted) {
         setState(() => _feedback = '$displayName was removed from your friends.');
-        _refresh();
+        refresh();
       }
     } catch (error) {
       if (mounted) setState(() => _feedback = _friendlyError(error));
