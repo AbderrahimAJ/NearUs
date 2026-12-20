@@ -110,10 +110,16 @@ void main() {
     expect(find.text('Your location, your rules'), findsOneWidget);
     expect(find.text('No location history'), findsOneWidget);
 
-    await tester.dragUntilVisible(
+    final sheetScrollable = find
+        .descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byType(Scrollable),
+        )
+        .last;
+    await tester.scrollUntilVisible(
       find.text('Got it'),
-      find.byType(SingleChildScrollView),
-      const Offset(0, -400),
+      300,
+      scrollable: sheetScrollable,
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Got it'));
