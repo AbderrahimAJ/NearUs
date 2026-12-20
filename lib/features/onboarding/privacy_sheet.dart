@@ -60,7 +60,10 @@ class _PrivacySheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Your location, your rules', style: theme.textTheme.titleLarge),
+            Text(
+              'Your location, your rules',
+              style: theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: 6),
             Text(
               'How NearUs is designed to protect you.',
