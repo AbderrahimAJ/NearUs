@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/router/app_router.dart';
 import '../../core/widgets/nearus_mark.dart';
 
 class AccountReadyScreen extends StatelessWidget {
@@ -24,18 +23,30 @@ class AccountReadyScreen extends StatelessWidget {
               children: [
                 const NearUsLogo(markWidth: 112),
                 const SizedBox(height: 28),
-                Text('You’re in, $name!', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
+                Text(
+                  'You’re in, $name!',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
                 const SizedBox(height: 12),
-                Text('Your anonymous NearUs account is ready. Your map is waiting.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
+                Text(
+                  'Your anonymous NearUs account is ready. Next, we’ll add '
+                  'private invitations so you can connect with someone.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
                 if (id.isNotEmpty) ...[
                   const SizedBox(height: 24),
-                  SelectableText('Testing account ID\n$id', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                  SelectableText(
+                    'Testing account ID\n$id',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ],
                 const SizedBox(height: 28),
-                FilledButton.icon(
-                  onPressed: () => context.go(AppRoutes.home),
-                  icon: const Icon(Icons.map_outlined),
-                  label: const Text('Open NearUs'),
+                FilledButton(
+                  onPressed: () => context.go('/welcome'),
+                  child: const Text('Back to welcome'),
                 ),
               ],
             ),
