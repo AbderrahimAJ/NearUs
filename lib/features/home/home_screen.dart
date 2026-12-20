@@ -23,7 +23,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      const _MapTab(),
+      _MapTab(onOpenPeople: () => setState(() => _tab = 1)),
       _PeopleTab(key: _peopleKey),
       const _MessagesTab(),
       const _ProfileTab(),
@@ -48,7 +48,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 }
 
 class _MapTab extends StatefulWidget {
-  const _MapTab();
+  const _MapTab({required this.onOpenPeople});
+
+  final VoidCallback onOpenPeople;
 
   @override
   State<_MapTab> createState() => _MapTabState();
@@ -104,269 +106,258 @@ class _MapTabState extends State<_MapTab> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SafeArea(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: FlutterMap(
-              mapController: _mapController,
-              options: MapOptions(
-                initialCenter: const LatLng(34.6814, -1.9086),
-                initialZoom: 13,
-                onMapReady: () {
-                  _mapReady = true;
-                  if (_position != null) _mapController.move(_position!, 16);
-                },
+    const ink = Color(0xFF172B3A);
+    const muted = Color(0xFF738391);
+    const accent = Color(0xFF16A6A1);
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: FlutterMap(
+            mapController: _mapController,
+            options: MapOptions(
+              initialCenter: const LatLng(34.6814, -1.9086),
+              initialZoom: 14,
+              onMapReady: () {
+                _mapReady = true;
+                if (_position != null) _mapController.move(_position!, 16);
+              },
+            ),
+            children: [
+              TileLayer(
+                urlTemplate: _satellite
+                    ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+                    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+                subdomains: _satellite ? const [] : const ['a', 'b', 'c', 'd'],
+                userAgentPackageName: 'com.abderrahim.nearus',
               ),
-              children: [
-                TileLayer(
-                  // CARTO Voyager has a cleaner, road-focused palette inspired by
-                  // navigation apps, without relying on proprietary Waze map tiles.
-                  urlTemplate: _satellite
-                      ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-                      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-                  subdomains: _satellite ? const [] : const ['a', 'b', 'c', 'd'],
-                  userAgentPackageName: 'com.abderrahim.nearus',
+              if (_position != null)
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: _position!,
+                      width: 30,
+                      height: 30,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF2878F0),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 4),
+                          boxShadow: const [
+                            BoxShadow(color: Color(0x55000000), blurRadius: 12, offset: Offset(0, 3)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                if (_position != null)
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: _position!,
-                        width: 24,
-                        height: 24,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF2878F0),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 3),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x44000000),
-                                blurRadius: 7,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
+              RichAttributionWidget(
+                attributions: [
+                  if (_satellite)
+                    TextSourceAttribution('Tiles © Esri')
+                  else ...[
+                    TextSourceAttribution('© OpenStreetMap contributors'),
+                    TextSourceAttribution('© CARTO'),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+
+        // Compact navigation-style top bar: the map remains the hero.
+        Positioned(
+          top: 12,
+          left: 14,
+          right: 14,
+          child: Row(
+            children: [
+              Material(
+                color: Colors.white,
+                elevation: 7,
+                shadowColor: const Color(0x260D2638),
+                borderRadius: BorderRadius.circular(20),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE2F6F3),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: const Icon(Icons.near_me_rounded, color: accent, size: 22),
+                      ),
+                      const SizedBox(width: 10),
+                      const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('NearUs', style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w800, height: 1.1)),
+                          SizedBox(height: 3),
+                          Text('YOUR WORLD, CLOSER', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.05)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Material(
+                color: Colors.white,
+                elevation: 7,
+                shadowColor: const Color(0x260D2638),
+                borderRadius: BorderRadius.circular(30),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(30),
+                  onTap: widget.onOpenPeople,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.people_alt_rounded, color: ink, size: 19),
+                        SizedBox(width: 7),
+                        Text('People', style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Map controls grouped in a floating vertical rail.
+        Positioned(
+          right: 14,
+          bottom: 172,
+          child: Material(
+            color: Colors.white,
+            elevation: 8,
+            shadowColor: const Color(0x260D2638),
+            borderRadius: BorderRadius.circular(18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+                  onTap: () => setState(() => _satellite = !_satellite),
+                  child: SizedBox(
+                    width: 50,
+                    height: 50,
+                    child: Icon(_satellite ? Icons.map_rounded : Icons.satellite_alt_rounded, color: ink, size: 22),
+                  ),
+                ),
+                Container(width: 28, height: 1, color: const Color(0xFFE8EDF0)),
+                InkWell(
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(18)),
+                  onTap: _locating ? null : _locate,
+                  child: SizedBox(
+                    width: 50,
+                    height: 50,
+                    child: Center(
+                      child: _locating
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2))
+                          : const Icon(Icons.my_location_rounded, color: Color(0xFF2878F0), size: 22),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // A real call-to-action to the existing People screen, not a fake search box.
+        Positioned(
+          left: 14,
+          right: 14,
+          bottom: 12,
+          child: Material(
+            color: Colors.white,
+            elevation: 10,
+            shadowColor: const Color(0x300D2638),
+            borderRadius: BorderRadius.circular(24),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(17, 15, 13, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(color: const Color(0xFFE8F7F5), borderRadius: BorderRadius.circular(11)),
+                        child: const Icon(Icons.groups_rounded, color: accent, size: 20),
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Your circle', style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w800)),
+                            SizedBox(height: 2),
+                            Text('Stay close to the people who matter.', style: TextStyle(color: muted, fontSize: 11.5)),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                        decoration: BoxDecoration(color: const Color(0xFFFFF4D8), borderRadius: BorderRadius.circular(20)),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.lock_rounded, color: Color(0xFF9A6A12), size: 12),
+                            SizedBox(width: 4),
+                            Text('PRIVATE', style: TextStyle(color: Color(0xFF9A6A12), fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: .7)),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                RichAttributionWidget(
-                  attributions: [
-                    if (_satellite)
-                      TextSourceAttribution('Tiles © Esri')
-                    else ...[
-                      TextSourceAttribution('© OpenStreetMap contributors'),
-                      TextSourceAttribution('© CARTO'),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            top: 12,
-            left: 14,
-            right: 14,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Material(
-                    color: theme.colorScheme.surface,
-                    elevation: 5,
-                    shadowColor: Colors.black26,
-                    borderRadius: BorderRadius.circular(18),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 12,
+                  const SizedBox(height: 13),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 43,
+                    child: FilledButton.icon(
+                      onPressed: widget.onOpenPeople,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: ink,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        elevation: 0,
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: Brand.teal.withValues(alpha: .13),
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: const Icon(
-                              Icons.near_me_rounded,
-                              color: Brand.tealDeep,
-                            ),
-                          ),
-                          const SizedBox(width: 11),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'NearUs',
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                Text(
-                                  'A little closer, wherever you are.',
-                                  style: theme.textTheme.bodySmall,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                      icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
+                      label: const Text('Manage your people', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                     ),
                   ),
-                ),
-                const SizedBox(width: 9),
-                Material(
-                  color: theme.colorScheme.surface,
-                  elevation: 5,
-                  shape: const CircleBorder(),
-                  child: const Padding(
-                    padding: EdgeInsets.all(13),
-                    child: Icon(
-                      Icons.lock_rounded,
-                      color: Brand.tealDeep,
-                      size: 20,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            right: 16,
-            bottom: 174,
-            child: Material(
-              color: theme.colorScheme.surface,
-              elevation: 5,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => setState(() => _satellite = !_satellite),
-                child: SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Icon(
-                    _satellite ? Icons.map_rounded : Icons.satellite_alt_rounded,
-                    color: Brand.tealDeep,
-                    size: 22,
-                  ),
-                ),
+                ],
               ),
             ),
           ),
+        ),
+
+        if (_message != null)
           Positioned(
-            right: 16,
-            bottom: 112,
-            child: Material(
-              color: theme.colorScheme.surface,
-              elevation: 5,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: _locating ? null : _locate,
-                child: SizedBox(
-                  width: 52,
-                  height: 52,
-                  child: Center(
-                    child: _locating
-                        ? const SizedBox(
-                            width: 21,
-                            height: 21,
-                            child: CircularProgressIndicator(strokeWidth: 2.4),
-                          )
-                        : const Icon(
-                            Icons.my_location_rounded,
-                            color: Color(0xFF2878F0),
-                            size: 23,
-                          ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
+            top: 78,
             left: 14,
             right: 14,
-            bottom: 12,
             child: Material(
-              color: theme.colorScheme.surface,
-              elevation: 6,
-              shadowColor: Colors.black26,
-              borderRadius: BorderRadius.circular(18),
+              color: theme.colorScheme.errorContainer,
+              borderRadius: BorderRadius.circular(14),
+              elevation: 4,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: Brand.teal.withValues(alpha: .13),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.shield_outlined,
-                        color: Brand.tealDeep,
-                        size: 21,
-                      ),
-                    ),
-                    const SizedBox(width: 11),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _position == null
-                                ? 'Your location stays private'
-                                : 'You are on the map',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            _position == null
-                                ? 'Tap the blue button to find yourself.'
-                                : 'Only visible on this device. Sharing is off.',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                padding: const EdgeInsets.all(12),
+                child: Text(_message!, style: TextStyle(color: theme.colorScheme.onErrorContainer)),
               ),
             ),
           ),
-          if (_message != null)
-            Positioned(
-              top: 82,
-              left: 14,
-              right: 14,
-              child: Material(
-                color: theme.colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(14),
-                elevation: 3,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    _message!,
-                    style: TextStyle(
-                      color: theme.colorScheme.onErrorContainer,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }
