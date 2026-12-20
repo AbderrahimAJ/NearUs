@@ -27,9 +27,8 @@ class NearUsMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final arcColor = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.42);
+    final arcColor = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.42);
     return Semantics(
       label: 'NearUs logo',
       image: true,
