@@ -8,6 +8,7 @@ set invite_code = upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8))
 where invite_code is null;
 
 alter table public.profiles
+  alter column invite_code set default upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)),
   alter column invite_code set not null;
 
 create unique index if not exists profiles_invite_code_unique
