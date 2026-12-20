@@ -26,7 +26,7 @@ class WelcomeScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const Spacer(flex: 3),
-                      const Center(child: NearUsLogo(markWidth: 120)),
+                      const Center(child: NearUsLogo(markWidth: 132)),
                       const SizedBox(height: 20),
                       Text(
                         'A little closer, wherever you are.',
@@ -47,15 +47,18 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 32),
                       FilledButton(
-                        onPressed: () => context.push(AppRoutes.signUp),
-                        child: const Text('Create account'),
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        onPressed: () => context.push(AppRoutes.login),
-                        child: const Text('I already have an account'),
+                        onPressed: () => context.push(AppRoutes.profileSetup),
+                        child: const Text('Get started'),
                       ),
                       const SizedBox(height: 8),
+                      Text(
+                        'No email. No password. Just a name to get started.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
                       TextButton.icon(
                         onPressed: () => showPrivacySheet(context),
                         icon: const Icon(Icons.lock_outline, size: 18),

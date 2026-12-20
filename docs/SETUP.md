@@ -1,66 +1,77 @@
-# Setup
+# NearUs setup
 
-## 1. Prerequisites
+## 1. Requirements
 
-- Flutter (stable channel) with the Android toolchain, and JDK 17
-- An Android phone or emulator (API 21+)
-- Python 3 with Pillow, only if you regenerate the launcher icon (`python3 tool/generate_icons.py`)
+- Flutter stable (Dart 3.7+)
+- Android SDK and JDK 17
+- Android phone or emulator
 
-## 2. Run the app
+## 2. Create the free Supabase project
 
-```bash
-flutter pub get
-flutter run
-```
+1. Create a free account at https://supabase.com/dashboard.
+2. Choose **New project**, select an organization, give it a name such as `NearUs-dev`, choose a strong database password and a nearby region.
+3. Choose the Free plan. Do not enable paid add-ons.
+4. Wait for the project to finish provisioning.
+5. Open **Project Settings → API** (or the API Keys page in the current dashboard).
+6. Copy the **Project URL** and the **publishable/anon client key**. These are public client values. Never copy a `service_role` or secret key into the app.
 
-Without Supabase credentials the app runs normally and reports that the backend is not configured. Authentication stays unavailable until credentials are supplied.
+## 3. Enable anonymous sign-in
 
-## 3. Build configuration
+In the Supabase dashboard open **Authentication → Sign In / Providers** (the label may vary slightly), find **Anonymous Sign-Ins**, and enable it.
 
-Public client values are passed at build time and never committed:
+Anonymous users are still authenticated Supabase users and receive a unique user ID. The app restores the locally persisted session when possible. If the app is uninstalled or its data is cleared before a future account-linking feature exists, the user may lose access to that identity.
+
+## 4. Apply the database migration
+
+Open **SQL Editor → New query**, paste the contents of:
+
+`supabase/migrations/202612200001_profiles.sql`
+
+Run it. This creates the profile table and Row Level Security policies. Each anonymous user can only read and edit their own profile.
+
+## 5. Configure the Flutter build
+
+The app reads these build-time values:
 
 | Name | Value |
 |---|---|
-| `SUPABASE_URL` | Project URL, e.g. `https://<ref>.supabase.co` |
-| `SUPABASE_ANON_KEY` | The **anon / public** key |
+| `SUPABASE_URL` | Project URL, e.g. `https://your-project-ref.supabase.co` |
+| `SUPABASE_ANON_KEY` | Publishable/anon client key |
+
+Local run:
 
 ```bash
+flutter pub get
 flutter run \
-  --dart-define=SUPABASE_URL=https://<ref>.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=<anon-key>
+  --dart-define=SUPABASE_URL=https://your-project-ref.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=your-public-client-key
 ```
 
-**Never put the `service_role` key in this app, in `--dart-define`, or in this repository.** It bypasses all Row Level Security. Protection of user data rests on the database policies, not on hiding the anon key.
+## 6. Configure GitHub Actions
 
-### GitHub Actions secrets
+In **AbderrahimAJ/NearUs → Settings → Secrets and variables → Actions**, create repository secrets:
 
-In the repository: **Settings, Secrets and variables, Actions, New repository secret**. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY`. If they are missing, APKs still build but report the backend as not configured.
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
 
-## 4. Supabase project checklist (pending, to be done together)
+The Build APK workflow passes these into the Flutter build. Without them, the APK still builds but account creation stays disabled and clearly explains why.
 
-1. Create a project at supabase.com (free tier is fine).
-2. Copy the Project URL and the anon key from **Project Settings, API**.
-3. Run the SQL files in `supabase/migrations/` in order (arrive with the schema pull request).
-4. Configure Auth (below).
-5. Add the two GitHub secrets above.
+## 7. Verify
 
-### Authentication configuration
+```bash
+flutter analyze
+flutter test
+flutter build apk --debug \
+  --dart-define=SUPABASE_URL=https://your-project-ref.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=your-public-client-key
+```
 
-**Production (required):**
+Install the debug APK on two devices only after anonymous account creation is confirmed on one device. Invitations, location sharing and messaging are separate future phases and are not implied to work yet.
 
-- **Authentication, Providers, Email, Confirm email: ON.**
-- Minimum password length 8 or more.
-- Site URL and redirect URLs set to the app's deep link: `com.abderrahim.nearus://login-callback`.
-- Custom SMTP configured before launch. Supabase's built-in sender is heavily rate-limited and meant for testing only.
+## Security rules
 
-**Development only (optional):** to avoid waiting for confirmation emails, you may switch **Confirm email OFF** in a *separate development project*. Do not do this in the production project. If you use one project during development, switch the setting back on before sharing the app with anyone.
-
-## 5. Android
-
-- Package ID: `com.abderrahim.nearus`
-- The `android/` project is generated by the **Bootstrap Android** workflow (one-off) because the Flutter SDK was not available on the original development machine.
-- Permissions: only `INTERNET` for now. Location and foreground-service permissions are added in Phase 2 with an on-screen explanation of why.
-
-### Release signing (pending)
-
-Release APKs are currently signed with the debug key, which is fine for installing on your own phone but not for the Play Store. Before publishing, create an upload keystore, store it and its passwords as GitHub secrets, and configure `android/app/build.gradle`. Never commit a keystore.
+- Never put the Supabase `service_role` or secret key in Flutter, GitHub Actions build secrets, or source control.
+- Do not disable Row Level Security to make a test pass.
+- Do not treat a locally generated ID or demo value as an authenticated account.
+- Do not add location permissions until the app has a clear, user-controlled location-sharing flow.
+- Release APKs currently use a debug signing key and are for testing only.

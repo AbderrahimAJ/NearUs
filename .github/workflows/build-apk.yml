@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/map-first-home]
   pull_request:
   workflow_dispatch:
 
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -52,8 +52,24 @@ jobs:
         if: steps.android.outputs.present == 'true'
         run: flutter pub get
 
-      # SUPABASE_URL and SUPABASE_ANON_KEY are optional repository secrets.
-      # Both are public client values (never the service-role key).
+      # Fail instead of silently producing an APK with no backend configuration.
+      - name: Verify Supabase build configuration
+        if: steps.android.outputs.present == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Supabase build secrets are missing. Add SUPABASE_URL and SUPABASE_ANON_KEY in repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          case "$SUPABASE_URL" in
+            https://*.supabase.co) ;;
+            *) echo "::error::SUPABASE_URL must be the project's https://<project-ref>.supabase.co URL."; exit 1 ;;
+          esac
+          echo "Supabase URL and public client key are present. Values are intentionally not printed."
+
+      # Only public client values belong in the mobile app; never use a service-role key.
       - name: Build ${{ matrix.mode }} APK
         if: steps.android.outputs.present == 'true'
         env:
@@ -80,3 +96,27 @@ jobs:
           path: build/app/outputs/flutter-apk/app-${{ matrix.mode }}.apk
           if-no-files-found: error
           retention-days: 30
+
+
+  publish-beta:
+    name: Publish public Android beta
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/map-first-home'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: nearus-release-apk
+          path: dist
+
+      - name: Publish public beta release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: beta-latest
+          name: NearUs Android Beta
+          prerelease: true
+          make_latest: false
+          files: dist/app-release.apk
+          fail_on_unmatched_files: true
+          overwrite_files: true

@@ -2,44 +2,40 @@
 
 > A little closer, wherever you are.
 
-NearUs is an Android app for people who are far apart. Two people connect with a private invitation code, agree to share their locations, see each other on a map with the straight-line distance between them, and talk through private real-time messages. It is built to support many connections, not just one.
+NearUs is an Android app for people who are far apart. People connect with a private invitation code, explicitly agree to share locations, see each other on a map with straight-line distance, and exchange private real-time messages.
 
-## Status
+## Current status
 
-**Phase 1 (Foundation) is in progress.** A row is marked done only after GitHub Actions confirmed it.
+The project is in early development. Only features confirmed by CI are marked implemented.
 
 | Area | State |
 |---|---|
-| Repository, CI (format, analyze, test) | Done. Passing on `main` |
-| Debug and release APK builds in GitHub Actions | Done. Both build and upload artifacts |
-| Android project (`com.abderrahim.nearus`) | Done |
-| Branding, light and dark themes, launcher icon | Done. Not yet checked on a physical phone |
-| Welcome and onboarding screens | Done. Covered by widget tests; not yet checked on a physical phone |
-| Authentication (sign up, login, reset) | **Pending**. Needs the Supabase project |
-| Database schema and Row Level Security | **Pending** |
-| Maps, location sharing, distance | **Pending** (Phase 2) |
-| Messaging | **Pending** (Phase 3) |
-| Push notifications, offline polish | **Pending** (Phase 4) |
+| Flutter Android foundation, themes and onboarding | Implemented; physical-device review pending |
+| CI, analyzer, tests and APK artifacts | Implemented on `main` |
+| Anonymous Supabase authentication | In development on `feature/anonymous-auth-logo`; requires Supabase setup |
+| Private profile table and RLS | Migration added on feature branch; not yet applied to a Supabase project |
+| Invitation codes and connections | Not implemented |
+| Maps and location sharing | Not implemented |
+| Messaging | Not implemented |
+| Push notifications and background location | Not implemented |
 
-Screens that depend on pending features say so on screen. No fake data is shown.
+The initial account model is anonymous: no email, password or Google sign-in. Supabase still creates a unique user identity behind the scenes. During this early test phase, uninstalling the app or clearing its data can make that identity unrecoverable.
 
 ## Tech stack
 
-Flutter and Dart, Supabase (Auth, PostgreSQL, Realtime), OpenStreetMap with MapLibre, GitHub Actions. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Flutter/Dart, Riverpod, go_router, Supabase Auth/Postgres/Realtime, MapLibre, and GitHub Actions. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Getting the app
-
-Every push and pull request builds Android APKs in GitHub Actions:
+## Get a test APK
 
 1. Open the **Actions** tab, then **Build APK**, then the latest successful run.
-2. Download `nearus-debug-apk` (or `nearus-release-apk`) from **Artifacts**.
-3. Unzip it and install `app-debug.apk` on an Android phone (allow installs from unknown sources).
+2. Download the `nearus-debug-apk` artifact.
+3. Unzip it and install `app-debug.apk` on an Android phone.
 
-The release APK is currently signed with the debug key. Proper release signing is pending (see [docs/SETUP.md](docs/SETUP.md)).
+The release APK is currently signed with a debug key and is not Play Store ready.
 
-## Developing
+## Development
 
-See [docs/SETUP.md](docs/SETUP.md) for local setup, build configuration and the Supabase checklist.
+See [docs/SETUP.md](docs/SETUP.md). Run:
 
 ```bash
 flutter pub get
@@ -48,14 +44,14 @@ flutter test
 flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
 ```
 
-The app starts without Supabase credentials and tells you the backend is not configured.
+Never put a Supabase service-role/secret key in the mobile app or GitHub build variables.
 
 ## Workflow
 
-- `main` is always releasable. CI must be green before merging.
-- Work happens on `feature/*` branches and lands through pull requests.
-- Commits use [Conventional Commits](https://www.conventionalcommits.org/) style (`feat:`, `fix:`, `chore:`, `docs:`).
+- `main` should remain buildable.
+- Work on `feature/*` branches and merge through reviewed pull requests after CI passes.
+- Use Conventional Commits.
 
 ## Privacy
 
-NearUs is designed so that you control your location. See [docs/PRIVACY.md](docs/PRIVACY.md).
+Location sharing will be explicit and revocable. The current profile migration restricts profile reads and writes to the authenticated user. See [docs/PRIVACY.md](docs/PRIVACY.md).
