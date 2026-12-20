@@ -1,0 +1,69 @@
+name: Bootstrap Android
+
+# One-off helper. Generates the official Flutter android/ project (package
+# com.abderrahim.nearus) and launcher icons, then commits them to the branch
+# it was run on. Needed because the Flutter SDK cannot be run on the
+# development machine. Safe to re-run; it refuses to overwrite android/.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse to overwrite an existing android/ directory
+        run: |
+          if [ -d android ]; then
+            echo "::error::android/ already exists. Nothing to do."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android project
+        run: |
+          flutter create . --platforms=android --org com.abderrahim --project-name nearus
+          # flutter create must not touch our own sources
+          git checkout -- lib test pubspec.yaml analysis_options.yaml .gitignore
+          git status --short
+
+      - name: Patch manifest (app name, INTERNET permission)
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="nearus"/android:label="NearUs"/' "$MANIFEST"
+          if ! grep -q 'android.permission.INTERNET' "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$MANIFEST"
+          fi
+          cat "$MANIFEST"
+
+      - name: Generate launcher icons
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons
+
+      - name: Verify package id
+        run: grep -R "com.abderrahim.nearus" android/app/build.gradle* android/app/src/main/kotlin
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A android .metadata
+          git status --short | head -50
+          git commit -m "chore: add generated Android project (com.abderrahim.nearus)"
+          git push

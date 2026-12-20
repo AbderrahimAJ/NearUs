@@ -1,0 +1,40 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+pubspec.lock.bak
+*.iml
+.idea/
+.vscode/
+*.log
+
+# Android
+android/.gradle/
+android/local.properties
+android/key.properties
+android/app/debug/
+android/app/profile/
+android/app/release/
+android/captures/
+android/gradle-wrapper.jar
+android/.cxx/
+*.jks
+*.keystore
+GeneratedPluginRegistrant.*
+
+# Secrets: never commit these
+.env
+.env.*
+*.secret
+secrets/
+dart_defines.json
+dart_defines.*.json
+
+# OS
+.DS_Store
+Thumbs.db

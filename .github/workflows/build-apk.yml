@@ -1,0 +1,82 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.mode }} APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [debug, release]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Android project exists
+        id: android
+        run: |
+          if [ -f android/build.gradle ] || [ -f android/build.gradle.kts ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::android/ is missing, so NO APK WAS BUILT. Run the 'Bootstrap Android' workflow first."
+            echo "### APK build skipped: android/ is missing (no APK produced)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.android.outputs.present == 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        if: steps.android.outputs.present == 'true'
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        if: steps.android.outputs.present == 'true'
+        run: flutter pub get
+
+      # SUPABASE_URL and SUPABASE_ANON_KEY are optional repository secrets.
+      # Both are public client values (never the service-role key).
+      - name: Build ${{ matrix.mode }} APK
+        if: steps.android.outputs.present == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build apk --${{ matrix.mode }} \
+            --build-number=${{ github.run_number }} \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+      - name: Report APK
+        if: steps.android.outputs.present == 'true'
+        run: |
+          APK="build/app/outputs/flutter-apk/app-${{ matrix.mode }}.apk"
+          ls -l "$APK"
+          echo "### ${{ matrix.mode }} APK built: $(du -h "$APK" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        if: steps.android.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nearus-${{ matrix.mode }}-apk
+          path: build/app/outputs/flutter-apk/app-${{ matrix.mode }}.apk
+          if-no-files-found: error
+          retention-days: 30
