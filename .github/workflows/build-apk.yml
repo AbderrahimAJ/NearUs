@@ -52,9 +52,25 @@ jobs:
         if: steps.android.outputs.present == 'true'
         run: flutter pub get
 
-      # SUPABASE_URL and SUPABASE_ANON_KEY are optional repository secrets.
-      # Both are public client values (never the service-role key).
-      - name: Build ${{ matrix.mode }} APK
+      # Fail instead of silently producing an APK with no backend configuration.
+      - name: Verify Supabase build configuration
+        if: steps.android.outputs.present == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Supabase build secrets are missing. Add SUPABASE_URL and SUPABASE_ANON_KEY in repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          case "$SUPABASE_URL" in
+            https://*.supabase.co) ;;
+            *) echo "::error::SUPABASE_URL must be the project's https://<project-ref>.supabase.co URL."; exit 1 ;;
+          esac
+          echo "Supabase URL and public client key are present. Values are intentionally not printed."
+
+      # Only public client values belong in the mobile app; never use a service-role key.
+      - name: Build ${{ matrix.mode }} APK"
         if: steps.android.outputs.present == 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
