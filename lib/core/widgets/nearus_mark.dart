@@ -30,10 +30,7 @@ class _NearUsMarkPainter extends CustomPainter {
   final double phase;
 
   Offset _point(Rect rect, double x, double y) {
-    return Offset(
-      rect.left + x * rect.width,
-      rect.top + y * rect.height,
-    );
+    return Offset(rect.left + x * rect.width, rect.top + y * rect.height);
   }
 
   Path _bluePath(Rect rect) {
@@ -227,41 +224,43 @@ class _NearUsLogoState extends State<NearUsLogo>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = theme.brightness == Brightness.dark
-        ? const Color(0xFFFF766F)
-        : const Color(0xFFE94F63);
+    final accent =
+        theme.brightness == Brightness.dark
+            ? const Color(0xFFFF766F)
+            : const Color(0xFFE94F63);
     return AnimatedBuilder(
       animation: _controller,
-      builder: (context, _) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          NearUsMark(
-            width: widget.markWidth,
-            phase: _reduceMotion ? 0 : _controller.value,
-          ),
-          SizedBox(height: widget.markWidth * .12),
-          Text.rich(
-            TextSpan(
-              style: theme.textTheme.displaySmall?.copyWith(
-                fontSize: widget.markWidth * .34,
+      builder:
+          (context, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              NearUsMark(
+                width: widget.markWidth,
+                phase: _reduceMotion ? 0 : _controller.value,
               ),
-              children: [
-                const TextSpan(
-                  text: 'Near',
-                  style: TextStyle(fontWeight: FontWeight.w500),
-                ),
+              SizedBox(height: widget.markWidth * .12),
+              Text.rich(
                 TextSpan(
-                  text: 'Us',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: accent,
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontSize: widget.markWidth * .34,
                   ),
+                  children: [
+                    const TextSpan(
+                      text: 'Near',
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    TextSpan(
+                      text: 'Us',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: accent,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 }

@@ -87,10 +87,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('What should we call you?'), findsOneWidget);
-    expect(
-      find.textContaining('No email address or password'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('No email address or password'), findsOneWidget);
     expect(find.textContaining('Backend not configured'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Create my account'), findsOneWidget);

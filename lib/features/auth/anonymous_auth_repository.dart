@@ -42,10 +42,7 @@ class AnonymousAuthRepository {
       );
     }
 
-    await client.from('profiles').upsert({
-      'id': user.id,
-      'display_name': name,
-    });
+    await client.from('profiles').upsert({'id': user.id, 'display_name': name});
     return user.id;
   }
 }
