@@ -4,6 +4,9 @@ name: Format
 # is run on. Used because Dart is not installed on the development machine.
 
 on:
+  push:
+    branches:
+      - feature/anonymous-auth-logo
   workflow_dispatch:
 
 permissions:
