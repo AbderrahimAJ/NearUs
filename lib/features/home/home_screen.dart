@@ -59,6 +59,7 @@ class _MapTabState extends State<_MapTab> {
   LatLng? _position;
   bool _mapReady = false;
   bool _locating = false;
+  bool _satellite = false;
   String? _message;
 
   Future<void> _locate() async {
@@ -121,9 +122,10 @@ class _MapTabState extends State<_MapTab> {
                 TileLayer(
                   // CARTO Voyager has a cleaner, road-focused palette inspired by
                   // navigation apps, without relying on proprietary Waze map tiles.
-                  urlTemplate:
-                      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-                  subdomains: const ['a', 'b', 'c', 'd'],
+                  urlTemplate: _satellite
+                      ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+                      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+                  subdomains: _satellite ? const [] : const ['a', 'b', 'c', 'd'],
                   userAgentPackageName: 'com.abderrahim.nearus',
                 ),
                 if (_position != null)
@@ -152,8 +154,12 @@ class _MapTabState extends State<_MapTab> {
                   ),
                 RichAttributionWidget(
                   attributions: [
-                    TextSourceAttribution('© OpenStreetMap contributors'),
-                    TextSourceAttribution('© CARTO'),
+                    if (_satellite)
+                      TextSourceAttribution('Tiles © Esri')
+                    else ...[
+                      TextSourceAttribution('© OpenStreetMap contributors'),
+                      TextSourceAttribution('© CARTO'),
+                    ],
                   ],
                 ),
               ],
@@ -231,6 +237,28 @@ class _MapTabState extends State<_MapTab> {
                   ),
                 ),
               ],
+            ),
+          ),
+          Positioned(
+            right: 16,
+            bottom: 174,
+            child: Material(
+              color: theme.colorScheme.surface,
+              elevation: 5,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => setState(() => _satellite = !_satellite),
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Icon(
+                    _satellite ? Icons.map_rounded : Icons.satellite_alt_rounded,
+                    color: Brand.tealDeep,
+                    size: 22,
+                  ),
+                ),
+              ),
             ),
           ),
           Positioned(
