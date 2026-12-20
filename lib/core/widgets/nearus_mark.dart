@@ -1,114 +1,127 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-import '../theme/brand.dart';
-
-/// The NearUs mark: two people (coral and teal) joined by an arc.
-///
-/// Geometry matches tool/generate_icons.py so the in-app logo and the
-/// launcher icon are the same drawing.
+/// NearUs' intertwined blue-and-coral mark.
 class NearUsMark extends StatelessWidget {
-  const NearUsMark({
-    super.key,
-    this.width = 96,
-    this.arcProgress = 1,
-    this.dotScale = 1,
-  });
+  const NearUsMark({super.key, this.width = 112, this.phase = 0});
 
-  /// Width in logical pixels. Height follows the mark's aspect ratio.
   final double width;
+  final double phase;
 
-  /// 0 to 1: how much of the connecting arc is drawn.
-  final double arcProgress;
-
-  /// 0 to 1 (may overshoot slightly): size of the two dots.
-  final double dotScale;
-
-  static const double aspect = 1.6;
+  static const double aspect = 1.08;
 
   @override
   Widget build(BuildContext context) {
-    final arcColor = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.42);
     return Semantics(
-      label: 'NearUs logo',
+      label: 'NearUs logo: two connected shapes',
       image: true,
       child: CustomPaint(
         size: Size(width, width / aspect),
-        painter: _MarkPainter(
-          arcProgress: arcProgress,
-          dotScale: dotScale,
-          arcColor: arcColor,
-        ),
+        painter: _NearUsMarkPainter(phase: phase),
       ),
     );
   }
 }
 
-class _MarkPainter extends CustomPainter {
-  const _MarkPainter({
-    required this.arcProgress,
-    required this.dotScale,
-    required this.arcColor,
-  });
+class _NearUsMarkPainter extends CustomPainter {
+  const _NearUsMarkPainter({required this.phase});
 
-  final double arcProgress;
-  final double dotScale;
-  final Color arcColor;
+  final double phase;
 
-  // Unit-square geometry, cropped to this box.
-  static const Offset _a = Offset(0.27, 0.58);
-  static const Offset _b = Offset(0.73, 0.58);
-  static const Offset _c = Offset(0.5, 0.12);
-  static const double _cropLeft = 0.18;
-  static const double _cropTop = 0.30;
-  static const double _cropWidth = 0.64;
+  Path _bluePath(Rect r) {
+    Offset p(double x, double y) => Offset(r.left + x * r.width, r.top + y * r.height);
+    return Path()
+      ..moveTo(p(.49, .88).dx, p(.49, .88).dy)
+      ..cubicTo(p(.27, .72).dx, p(.27, .72).dy, p(.12, .51).dx, p(.12, .51).dy, p(.18, .29).dx, p(.18, .29).dy)
+      ..cubicTo(p(.24, .08).dx, p(.24, .08).dy, p(.48, .06).dx, p(.48, .06).dy, p(.57, .23).dx, p(.57, .23).dy)
+      ..cubicTo(p(.67, .42).dx, p(.67, .42).dy, p(.55, .55).dx, p(.55, .55).dy, p(.49, .61).dx, p(.49, .61).dy);
+  }
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width / _cropWidth;
-    Offset p(Offset u) => Offset((u.dx - _cropLeft) * s, (u.dy - _cropTop) * s);
-
-    final a = p(_a);
-    final b = p(_b);
-    final c = p(_c);
-
-    if (arcProgress > 0) {
-      final path =
-          Path()
-            ..moveTo(a.dx, a.dy)
-            ..quadraticBezierTo(c.dx, c.dy, b.dx, b.dy);
-      final metric = path.computeMetrics().first;
-      final drawn = metric.extractPath(
-        0,
-        metric.length * arcProgress.clamp(0.0, 1.0),
-      );
-      canvas.drawPath(
-        drawn,
-        Paint()
-          ..color = arcColor
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = 0.035 * s,
-      );
-    }
-
-    final radius = 0.085 * s * dotScale.clamp(0.0, 1.2);
-    if (radius > 0) {
-      canvas.drawCircle(a, radius, Paint()..color = Brand.coral);
-      canvas.drawCircle(b, radius, Paint()..color = Brand.teal);
-    }
+  Path _coralPath(Rect r) {
+    Offset p(double x, double y) => Offset(r.left + x * r.width, r.top + y * r.height);
+    return Path()
+      ..moveTo(p(.51, .88).dx, p(.51, .88).dy)
+      ..cubicTo(p(.73, .72).dx, p(.73, .72).dy, p(.88, .51).dx, p(.88, .51).dy, p(.82, .29).dx, p(.82, .29).dy)
+      ..cubicTo(p(.76, .08).dx, p(.76, .08).dy, p(.52, .06).dx, p(.52, .06).dy, p(.43, .23).dx, p(.43, .23).dy)
+      ..cubicTo(p(.33, .42).dx, p(.33, .42).dy, p(.45, .55).dx, p(.45, .55).dy, p(.51, .61).dx, p(.51, .61).dy);
   }
 
   @override
-  bool shouldRepaint(_MarkPainter old) =>
-      old.arcProgress != arcProgress ||
-      old.dotScale != dotScale ||
-      old.arcColor != arcColor;
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(size.width * .06, size.height * .04, size.width * .88, size.height * .9);
+    final blue = _bluePath(rect);
+    final coral = _coralPath(rect);
+    final stroke = size.width * .105;
+
+    void drawLoop(Path path, Color glow, Color start, Color end) {
+      final bounds = rect;
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = glow.withValues(alpha: .22)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke * 1.55
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [start, end],
+          ).createShader(bounds)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+
+    drawLoop(blue, const Color(0xFF16C8FF), const Color(0xFF19C7FF), const Color(0xFF073BBA));
+    drawLoop(coral, const Color(0xFFFF7B68), const Color(0xFFFF7D72), const Color(0xFFE51E4D));
+
+    // A moving point of light runs along both ribbons, giving the logo life
+    // without changing its silhouette or distracting from the wordmark.
+    void drawShimmer(Path path, Color color, double offset) {
+      final metric = path.computeMetrics().first;
+      final t = (phase + offset) % 1;
+      final tangent = metric.getTangentForOffset(metric.length * t);
+      if (tangent == null) return;
+      final point = tangent.position;
+      canvas.drawCircle(
+        point,
+        stroke * .48,
+        Paint()
+          ..color = color.withValues(alpha: .22)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+      );
+      canvas.drawCircle(
+        point,
+        stroke * .19,
+        Paint()..color = Colors.white.withValues(alpha: .9),
+      );
+    }
+
+    drawShimmer(blue, const Color(0xFF39D8FF), 0);
+    drawShimmer(coral, const Color(0xFFFFB0A3), .5);
+
+    // Fine highlight at the shared crossing.
+    final center = Offset(size.width * .5, size.height * .57);
+    canvas.drawCircle(
+      center,
+      stroke * (.10 + .035 * math.sin(phase * math.pi * 2)),
+      Paint()..color = Colors.white.withValues(alpha: .75),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_NearUsMarkPainter oldDelegate) =>
+      oldDelegate.phase != phase;
 }
 
-/// Mark plus wordmark, with a short one-time draw-in animation.
-/// The animation is skipped when the system asks to reduce motion.
 class NearUsLogo extends StatefulWidget {
   const NearUsLogo({super.key, this.markWidth = 112, this.animate = true});
 
@@ -122,27 +135,26 @@ class NearUsLogo extends StatefulWidget {
 class _NearUsLogoState extends State<NearUsLogo>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  bool _started = false;
+  bool _reduceMotion = false;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: const Duration(milliseconds: 4200),
     );
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
-    if (widget.animate && !reduceMotion) {
-      _controller.forward();
+    _reduceMotion = MediaQuery.of(context).disableAnimations;
+    if (widget.animate && !_reduceMotion) {
+      if (!_controller.isAnimating) _controller.repeat();
     } else {
-      _controller.value = 1;
+      _controller.stop();
+      _controller.value = 0;
     }
   }
 
@@ -155,68 +167,35 @@ class _NearUsLogoState extends State<NearUsLogo>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final accent = isDark ? Brand.coral : Brand.coralDeep;
-    final wordStyle = theme.textTheme.displaySmall?.copyWith(
-      fontSize: widget.markWidth * 0.34,
-    );
-
+    final accent = theme.brightness == Brightness.dark
+        ? const Color(0xFFFF766F)
+        : const Color(0xFFE94F63);
     return AnimatedBuilder(
       animation: _controller,
-      builder: (context, _) {
-        final t = _controller.value;
-        final dots = const Interval(
-          0,
-          0.4,
-          curve: Curves.easeOutBack,
-        ).transform(t);
-        final arc = const Interval(
-          0.25,
-          1,
-          curve: Curves.easeInOutCubic,
-        ).transform(t);
-        final word = const Interval(
-          0.45,
-          1,
-          curve: Curves.easeOut,
-        ).transform(t);
-
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            NearUsMark(
-              width: widget.markWidth,
-              arcProgress: arc,
-              dotScale: dots,
-            ),
-            SizedBox(height: widget.markWidth * 0.16),
-            Opacity(
-              opacity: word,
-              child: Semantics(
-                header: true,
-                child: Text.rich(
-                  TextSpan(
-                    style: wordStyle,
-                    children: [
-                      const TextSpan(
-                        text: 'Near',
-                        style: TextStyle(fontWeight: FontWeight.w500),
-                      ),
-                      TextSpan(
-                        text: 'Us',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: accent,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          NearUsMark(width: widget.markWidth, phase: _reduceMotion ? 0 : _controller.value),
+          SizedBox(height: widget.markWidth * .12),
+          Text.rich(
+            TextSpan(
+              style: theme.textTheme.displaySmall?.copyWith(
+                fontSize: widget.markWidth * .34,
               ),
+              children: [
+                const TextSpan(
+                  text: 'Near',
+                  style: TextStyle(fontWeight: FontWeight.w500),
+                ),
+                TextSpan(
+                  text: 'Us',
+                  style: TextStyle(fontWeight: FontWeight.w800, color: accent),
+                ),
+              ],
             ),
-          ],
-        );
-      },
+          ),
+        ],
+      ),
     );
   }
 }
