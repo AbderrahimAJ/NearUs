@@ -29,33 +29,86 @@ class _NearUsMarkPainter extends CustomPainter {
 
   final double phase;
 
-  Path _bluePath(Rect r) {
-    Offset p(double x, double y) => Offset(r.left + x * r.width, r.top + y * r.height);
-    return Path()
-      ..moveTo(p(.49, .88).dx, p(.49, .88).dy)
-      ..cubicTo(p(.27, .72).dx, p(.27, .72).dy, p(.12, .51).dx, p(.12, .51).dy, p(.18, .29).dx, p(.18, .29).dy)
-      ..cubicTo(p(.24, .08).dx, p(.24, .08).dy, p(.48, .06).dx, p(.48, .06).dy, p(.57, .23).dx, p(.57, .23).dy)
-      ..cubicTo(p(.67, .42).dx, p(.67, .42).dy, p(.55, .55).dx, p(.55, .55).dy, p(.49, .61).dx, p(.49, .61).dy);
+  Offset _point(Rect rect, double x, double y) {
+    return Offset(
+      rect.left + x * rect.width,
+      rect.top + y * rect.height,
+    );
   }
 
-  Path _coralPath(Rect r) {
-    Offset p(double x, double y) => Offset(r.left + x * r.width, r.top + y * r.height);
+  Path _bluePath(Rect rect) {
+    final p = (double x, double y) => _point(rect, x, y);
+    return Path()
+      ..moveTo(p(.49, .88).dx, p(.49, .88).dy)
+      ..cubicTo(
+        p(.27, .72).dx,
+        p(.27, .72).dy,
+        p(.12, .51).dx,
+        p(.12, .51).dy,
+        p(.18, .29).dx,
+        p(.18, .29).dy,
+      )
+      ..cubicTo(
+        p(.24, .08).dx,
+        p(.24, .08).dy,
+        p(.48, .06).dx,
+        p(.48, .06).dy,
+        p(.57, .23).dx,
+        p(.57, .23).dy,
+      )
+      ..cubicTo(
+        p(.67, .42).dx,
+        p(.67, .42).dy,
+        p(.55, .55).dx,
+        p(.55, .55).dy,
+        p(.49, .61).dx,
+        p(.49, .61).dy,
+      );
+  }
+
+  Path _coralPath(Rect rect) {
+    final p = (double x, double y) => _point(rect, x, y);
     return Path()
       ..moveTo(p(.51, .88).dx, p(.51, .88).dy)
-      ..cubicTo(p(.73, .72).dx, p(.73, .72).dy, p(.88, .51).dx, p(.88, .51).dy, p(.82, .29).dx, p(.82, .29).dy)
-      ..cubicTo(p(.76, .08).dx, p(.76, .08).dy, p(.52, .06).dx, p(.52, .06).dy, p(.43, .23).dx, p(.43, .23).dy)
-      ..cubicTo(p(.33, .42).dx, p(.33, .42).dy, p(.45, .55).dx, p(.45, .55).dy, p(.51, .61).dx, p(.51, .61).dy);
+      ..cubicTo(
+        p(.73, .72).dx,
+        p(.73, .72).dy,
+        p(.88, .51).dx,
+        p(.88, .51).dy,
+        p(.82, .29).dx,
+        p(.82, .29).dy,
+      )
+      ..cubicTo(
+        p(.76, .08).dx,
+        p(.76, .08).dy,
+        p(.52, .06).dx,
+        p(.52, .06).dy,
+        p(.43, .23).dx,
+        p(.43, .23).dy,
+      )
+      ..cubicTo(
+        p(.33, .42).dx,
+        p(.33, .42).dy,
+        p(.45, .55).dx,
+        p(.45, .55).dy,
+        p(.51, .61).dx,
+        p(.51, .61).dy,
+      );
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(size.width * .06, size.height * .04, size.width * .88, size.height * .9);
+    final rect = Rect.fromLTWH(
+      size.width * .06,
+      size.height * .04,
+      size.width * .88,
+      size.height * .9,
+    );
     final blue = _bluePath(rect);
     final coral = _coralPath(rect);
     final stroke = size.width * .105;
 
     void drawLoop(Path path, Color glow, Color start, Color end) {
-      final bounds = rect;
       canvas.drawPath(
         path,
         Paint()
@@ -72,7 +125,7 @@ class _NearUsMarkPainter extends CustomPainter {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [start, end],
-          ).createShader(bounds)
+          ).createShader(rect)
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke
           ..strokeCap = StrokeCap.round
@@ -80,11 +133,19 @@ class _NearUsMarkPainter extends CustomPainter {
       );
     }
 
-    drawLoop(blue, const Color(0xFF16C8FF), const Color(0xFF19C7FF), const Color(0xFF073BBA));
-    drawLoop(coral, const Color(0xFFFF7B68), const Color(0xFFFF7D72), const Color(0xFFE51E4D));
+    drawLoop(
+      blue,
+      const Color(0xFF16C8FF),
+      const Color(0xFF19C7FF),
+      const Color(0xFF073BBA),
+    );
+    drawLoop(
+      coral,
+      const Color(0xFFFF7B68),
+      const Color(0xFFFF7D72),
+      const Color(0xFFE51E4D),
+    );
 
-    // A moving point of light runs along both ribbons, giving the logo life
-    // without changing its silhouette or distracting from the wordmark.
     void drawShimmer(Path path, Color color, double offset) {
       final metric = path.computeMetrics().first;
       final t = (phase + offset) % 1;
@@ -108,7 +169,6 @@ class _NearUsMarkPainter extends CustomPainter {
     drawShimmer(blue, const Color(0xFF39D8FF), 0);
     drawShimmer(coral, const Color(0xFFFFB0A3), .5);
 
-    // Fine highlight at the shared crossing.
     final center = Offset(size.width * .5, size.height * .57);
     canvas.drawCircle(
       center,
@@ -175,7 +235,10 @@ class _NearUsLogoState extends State<NearUsLogo>
       builder: (context, _) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          NearUsMark(width: widget.markWidth, phase: _reduceMotion ? 0 : _controller.value),
+          NearUsMark(
+            width: widget.markWidth,
+            phase: _reduceMotion ? 0 : _controller.value,
+          ),
           SizedBox(height: widget.markWidth * .12),
           Text.rich(
             TextSpan(
@@ -189,7 +252,10 @@ class _NearUsLogoState extends State<NearUsLogo>
                 ),
                 TextSpan(
                   text: 'Us',
-                  style: TextStyle(fontWeight: FontWeight.w800, color: accent),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: accent,
+                  ),
                 ),
               ],
             ),
