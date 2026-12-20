@@ -57,6 +57,13 @@ class FriendRepository {
     );
   }
 
+  Future<void> removeFriend(String friendId) async {
+    await _db.rpc(
+      'remove_friend',
+      params: {'p_friend_id': friendId},
+    );
+  }
+
   List<Map<String, dynamic>> _rows(dynamic value) {
     if (value is! List) return const [];
     return value
