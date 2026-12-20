@@ -6,13 +6,15 @@ NearUs is an Android app for people who are far apart. Two people connect with a
 
 ## Status
 
-**Phase 1 (Foundation) is in progress.** Nothing below is marked done until GitHub Actions has confirmed it.
+**Phase 1 (Foundation) is in progress.** A row is marked done only after GitHub Actions confirmed it.
 
 | Area | State |
 |---|---|
-| Repository, CI, APK build workflows | In progress |
-| Branding, light and dark themes | In progress |
-| Welcome and onboarding screens | In progress |
+| Repository, CI (format, analyze, test) | Done. Passing on `main` |
+| Debug and release APK builds in GitHub Actions | Done. Both build and upload artifacts |
+| Android project (`com.abderrahim.nearus`) | Done |
+| Branding, light and dark themes, launcher icon | Done. Not yet checked on a physical phone |
+| Welcome and onboarding screens | Done. Covered by widget tests; not yet checked on a physical phone |
 | Authentication (sign up, login, reset) | **Pending**. Needs the Supabase project |
 | Database schema and Row Level Security | **Pending** |
 | Maps, location sharing, distance | **Pending** (Phase 2) |
